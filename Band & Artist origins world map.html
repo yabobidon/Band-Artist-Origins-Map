@@ -20,6 +20,10 @@
     .songs-box { margin-top: 4px; padding-top: 6px; border-top: 1px solid #e2e8f0; font-size: 0.82rem; color: #1e293b; }
     .songs-box ul { margin: 4px 0 0 16px; color: #334155; }
     .songs-box li { margin-bottom: 2px; }
+    .video-box { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 0.82rem; color: #1e293b; }
+    .video-frame { margin-top: 6px; width: 100%; }
+    .video-frame iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 6px; }
+    .video-link { display: inline-block; margin-top: 5px; color: #7f1d1d; }
   </style>
 </head>
 <body>
@@ -54,7 +58,7 @@
       ["Diana Ross & the Supremes","Detroit",-9244807.42,5210900.97],["Lynyrd Skynyrd","Jacksonville, Florida",-9090060.16,3545661.62],
       ["Nine Inch Nails","Cleveland, Ohio",-9094066.38,5086594.11],["Booker T. and the MGs","Memphis, Tennessee",-10024592.97,4183951.25],
       ["Guns n' Roses","Los Angeles, California",-13162955.88,4035960.92],["Tom Petty","Gainesville, Florida",-9163906.95,3458746.12],
-      ["Carlos Santana","San Fancisco, California",-13626307.38,4549669.76],["the Yardbirds","London, England",-14392.70,6712113.71],
+      ["Carlos Santana","San Francisco, California",-13626307.38,4549669.76],["the Yardbirds","London, England",-14392.70,6712113.71],
       ["Gram Parsons","Winter Haven, Florida",-9098483.49,3251883.80],["Black Sabbath","Birmingham, England",-211484.87,6887519.80],
       ["James Taylor","Boston, Massachusetts",-7910497.55,5215409.39],["Creedence Clearwater Revival","El Cerrito, California",-13614551.25,4567612.13],
       ["The Drifters","New York City",-8237021.33,4970744.83],["Elvis Costello","London, England",-14027.47,6711417.47],
@@ -76,7 +80,7 @@
       ["Van Morrison","Belfast, Northern Ireland",-660118.37,7284286.49],["David Bowie","Brixton, London, England",-12743.42,6703596.22],
       ["The Who","London, England",-13936.16,6710915.27],["The Clash","London, England",-14894.91,6712079.47],
       ["Roy Orbison","Vernon, Texas",-11052832.44,4048630.15],["Michael Jackson","Gary, Indiana",-9721992.34,5101409.13],
-      ["Winnipeg, Canada","Neil Young",-10813829.08,6427044.56],["The Everly Brothers","Knoxville, Tennessee",-9342486.06,4294778.50],
+      ["Neil Young","Winnipeg, Canada",-10813829.08,6427044.56],["The Everly Brothers","Knoxville, Tennessee",-9342486.06,4294778.50],
       ["Johnny Cash","Kingsland, Arkansas",-10274108.36,4009834.90],["Smokey Robinson and the Miracles","Detroit, Michigan",-9245064.22,5210490.08],
       ["Nirvana","Aberdeen, Washington",-13783206.12,5937920.88],["Prince","Minneapolis, Minnesota",-10381916.68,5617286.58],
       ["The Ramones","Queens, New York",-8218628.12,4969877.38],["Bruce Springsteen","Long Branch, New Jersey",-8236696.04,4910115.13],
@@ -154,7 +158,7 @@
       "The Clash": ["London Calling", "Should I Stay or Should I Go", "Rock the Casbah"],
       "Roy Orbison": ["Oh, Pretty Woman", "Crying", "Only the Lonely"],
       "Michael Jackson": ["Billie Jean", "Thriller", "Beat It"],
-      "Winnipeg, Canada": ["Heart of Gold (Neil Young)", "Old Man (Neil Young)", "Harvest Moon (Neil Young)"],
+      "Neil Young": ["Heart of Gold", "Old Man", "Harvest Moon"],
       "The Everly Brothers": ["Wake Up Little Susie", "Bye Bye Love", "All I Have to Do Is Dream"],
       "Johnny Cash": ["Ring of Fire", "I Walk the Line", "Folsom Prison Blues"],
       "Smokey Robinson and the Miracles": ["The Tracks of My Tears", "Tears of a Clown", "Shop Around"],
@@ -196,6 +200,105 @@
       "Aretha Franklin": ["Respect", "Natural Woman", "I Say a Little Prayer"],
       "James Brown": ["I Got You (I Feel Good)", "Papa's Got a Brand New Bag", "Get Up (I Feel Like Being a) Sex Machine"],
       "Simon & Garfunkel": ["The Sound of Silence", "Bridge Over Troubled Water", "Mrs. Robinson"]
+    };
+
+    const youtubeVideoIds = {
+      "Talking Heads": "5IsSpAOD6K8",
+      "Carl Perkins": "UAANY_g4IGY",
+      "Curtis Mayfield": "0E6z_MVSsQw",
+      "R.E.M.": "xwtdhWltSIg",
+      "Diana Ross & the Supremes": "UGJQPkfwlAc",
+      "Lynyrd Skynyrd": "-p8GXZcdrIk",
+      "Nine Inch Nails": "PTFwQP86BRs",
+      "Booker T. and the MGs": "0oox9bJaGJ8",
+      "Guns n' Roses": "1w7OgIMMRc4",
+      "Tom Petty": "1lWJXDG2i0A",
+      "Carlos Santana": "9wT1s96JIb0",
+      "the Yardbirds": "n9OX0W77Pjw",
+      "Gram Parsons": "UcU04NGMQb8",
+      "Black Sabbath": "0qanF-91aJo",
+      "James Taylor": "N8u8tASPtwg",
+      "Creedence Clearwater Revival": "ZWijx_AgPiA",
+      "The Drifters": "PSddD6w5SKc",
+      "Elvis Costello": "XTtopI620ZU",
+      "The Four Tops": "JoylmpPkEB0",
+      "The Stooges": "3gsWt7ey6bo",
+      "The Shirelles": "cENNxOOdytM",
+      "Eagles": "09839DpTctU",
+      "Radiohead": "XFkzRNyygfk",
+      "AC/DC": "pAgnJDJN4VA",
+      "Frank Zappa": "HFQKP3Ehucg",
+      "The Police": "OMOGaugKpzs",
+      "The Temptations": "y3KJ7d2qBoA",
+      "Cream": "y_u1eu6Lpds",
+      "Al Green": "XXx6RDzR6eM",
+      "The Kinks": "_dHK6hLNTAI",
+      "Phil Spector": "QBDem6bffyo",
+      "Tina Turner": "oGpFcHTxjZs",
+      "Metallica": "CD-E-LDc384",
+      "Aerosmith": "kR4zpS-ky9o",
+      "Parliament/Funkadelic": "_T9_2HNFy-4",
+      "Grateful Dead": "PdylmODP5Zk",
+      "Eric Clapton": "fQr_0I5p96Y",
+      "Howlin' Wolf": "PnXTpkugcHo",
+      "The Allman Brothers Band": "Wa4DCp6cl2U",
+      "Queen": "fJ9rUzIMcZQ",
+      "Pink Floyd": "P_4uEaZQ2Kg",
+      "Elton John": "DtVBCG6ThDk",
+      "The Band": "QWu-f7HFFJE",
+      "Patti Smith": "wDlKTQ3Ig7A",
+      "Janis Joplin": "Wj0SeQ0Ms0k",
+      "The Byrds": "ncSl9ljLsYs",
+      "The Doors": "jKU74Uns9_0",
+      "Sly and the Family Stone": "YUUhDoCx8zc",
+      "Van Morrison": "nEQmbFWnQeE",
+      "David Bowie": "iYYRH4apXDo",
+      "The Who": "QRTNm6GLJYI",
+      "The Clash": "EfK-WX2pa8c",
+      "Roy Orbison": "gQmpeunHhiM",
+      "Michael Jackson": "Zi_XLOBDo_Y",
+      "Neil Young": "iBeoFqDDW2w",
+      "The Everly Brothers": "JG13d2Hxbpk",
+      "Johnny Cash": "FwiYC0SsQIc",
+      "Smokey Robinson and the Miracles": "HnJNZJzl2FQ",
+      "Nirvana": "hTWKbfoikeg",
+      "Prince": "uW1UIDYmYyI",
+      "The Ramones": "QAN7D1V0vuI",
+      "Bruce Springsteen": "IxuThNgl3YA",
+      "Fats Domino": "1bPjFfdAL7w",
+      "Jerry Lee Lewis": "DA52eqewNSg",
+      "U2": "ujNeHIo7oTE",
+      "Led Zeppelin": "Ly6ZhQVnVow",
+      "The Rolling Stones": "O4irXQhgMqg",
+      "Fleetwood Mac": "Qfwzx97zvyc",
+      "The Beatles": "A_MjCqQoLLA",
+      "Def Leppard": "0UIB9Y4OFPs",
+      "ABBA": "xFrGuyw1V8s",
+      "Otis Redding": "rTVjnBo96Ug",
+      "Bo Diddley": "lJj22Z006ec",
+      "Muddy Waters": "hzLoKyh6DFs",
+      "Sam Cooke": "wEBlaMOmKV4",
+      "Elvis Presley": "T8JKM_BjuSY",
+      "The Velvet Underground": "Xhbyj8pqUao",
+      "Huey Lewis & the News": "wBl2QGAIx1s",
+      "Billy Joel": "gxEPV4kolz0",
+      "Boston": "t4QK8RxCAwo",
+      "Rush": "auLBLk4ibAk",
+      "Blues Traveler": "ousaiByU1ko",
+      "Marvin Gaye": "o5TmORitlKk",
+      "Stevie Wonder": "egqv1mtos6A",
+      "Buddy Holly": "EhrCeH7cGz8",
+      "Bob Marley": "HNBCVM4KbUM",
+      "Chuck Berry": "Yr8Ed_pHc38",
+      "Bob Dylan": "v7USJs-CfVg",
+      "Jimi Hendrix": "WGoDaYjdfSg",
+      "Van Halen": "SwYN7mTi6HM",
+      "The Beach Boys": "apBWI6xrbLY",
+      "Ray Charles": "ggGzE5KfCio",
+      "Little Richard": "ivhauEr3KxU",
+      "Aretha Franklin": "A134hShx_gw",
+      "James Brown": "iSLwVaebsJg",
+      "Simon & Garfunkel": "NAEppFUWLfc",
     };
 
     function unproject3857(x, y) {
@@ -250,6 +353,22 @@
 
         const songs = topSongs[name] || ["Classic Hits"];
         const songListHtml = songs.map(s => `<li>${s}</li>`).join('');
+        const featuredSong = songs[0];
+        const videoId = youtubeVideoIds[name];
+        const videoHtml = videoId ? `
+          <div class="video-box">
+            <strong>Top Song Video: ${featuredSong}</strong>
+            <div class="video-frame">
+              <iframe
+                src="https://www.youtube-nocookie.com/embed/${videoId}"
+                title="${name} - ${featuredSong}"
+                loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <a class="video-link" href="https://www.youtube.com/watch?v=${videoId}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>
+          </div>` : '';
 
         marker.bindPopup(`
           <div class="popup-title">${name}</div>
@@ -259,6 +378,7 @@
             <strong>Top Songs:</strong>
             <ul>${songListHtml}</ul>
           </div>
+          ${videoHtml}
         `);
 
         marker.addTo(citiesLayerGroup);
