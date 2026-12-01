@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Music Origins World Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { display: flex; flex-direction: column; height: 100vh; font-family: system-ui, sans-serif; }
+    header { background: #450a0a; color: #f8fafc; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 1000; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+    header h1 { font-size: 1.2rem; }
+    .search-box { padding: 6px 12px; border-radius: 6px; border: 1px solid #991b1b; background: #7f1d1d; color: #fff; width: 240px; }
+    .search-box::placeholder { color: #fca5a5; }
+    #map { flex: 1; width: 100%; }
+    footer { background: #f8fafc; color: #475569; padding: 6px 20px; font-size: 0.85rem; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; z-index: 1000; }
+    .popup-title { font-weight: 700; font-size: 1rem; color: #7f1d1d; margin-bottom: 4px; }
+    .popup-meta { font-size: 0.85rem; color: #334155; margin-bottom: 6px; }
+    .popup-badge { display: inline-block; background: #fee2e2; color: #991b1b; font-size: 0.72rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; margin-bottom: 8px; }
+    .songs-box { margin-top: 4px; padding-top: 6px; border-top: 1px solid #e2e8f0; font-size: 0.82rem; color: #1e293b; }
+    .songs-box ul { margin: 4px 0 0 16px; color: #334155; }
+    .songs-box li { margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Band & Artist Origins World Map</h1>
+    <input type="text" id="searchInput" class="search-box" placeholder="Filter by artist or city..." />
+  </header>
+  <div id="map"></div>
+  <footer>
+    <span id="featureCount">Loading features...</span>
+    <span>Data: Landon Johnson</span>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const map = L.map('map', { center: [30, -40], zoom: 3, worldCopyJump: true });
+
+    const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Tiles &copy; Esri'
+    }).addTo(map);
+
+    const darkBasemap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 16,
+      attribution: 'Tiles &copy; Esri'
+    });
+
+    // [Name, CityOrigin, X (EPSG:3857), Y (EPSG:3857)]
+    const rawData = [
+      ["Talking Heads","New York City",-8237945.85,4970984.51],["Carl Perkins","Tiptonville, TN",-9961303.87,4352977.07],
+      ["Curtis Mayfield","Chicago",-9754350.25,5142646.91],["R.E.M.","Athens, Georgia",-9281468.29,4023417.23],
+      ["Diana Ross & the Supremes","Detroit",-9244807.42,5210900.97],["Lynyrd Skynyrd","Jacksonville, Florida",-9090060.16,3545661.62],
+      ["Nine Inch Nails","Cleveland, Ohio",-9094066.38,5086594.11],["Booker T. and the MGs","Memphis, Tennessee",-10024592.97,4183951.25],
+      ["Guns n' Roses","Los Angeles, California",-13162955.88,4035960.92],["Tom Petty","Gainesville, Florida",-9163906.95,3458746.12],
+      ["Carlos Santana","San Fancisco, California",-13626307.38,4549669.76],["the Yardbirds","London, England",-14392.70,6712113.71],
+      ["Gram Parsons","Winter Haven, Florida",-9098483.49,3251883.80],["Black Sabbath","Birmingham, England",-211484.87,6887519.80],
+      ["James Taylor","Boston, Massachusetts",-7910497.55,5215409.39],["Creedence Clearwater Revival","El Cerrito, California",-13614551.25,4567612.13],
+      ["The Drifters","New York City",-8237021.33,4970744.83],["Elvis Costello","London, England",-14027.47,6711417.47],
+      ["The Four Tops","Detroit, Michigan",-9244413.64,5211180.61],["The Stooges","Ann Arbor, Michigan",-9322437.85,5203236.65],
+      ["The Shirelles","Passaic, New Jersey",-8251807.81,4991603.40],["Eagles","Los Angeles, California",-13160370.67,4037735.75],
+      ["Radiohead","Abingdon, England",-142106.56,6741212.99],["AC/DC","Sydney, Australia",16832661.84,-4011124.65],
+      ["Frank Zappa","Baltimore, Maryland",-8528504.99,4763619.99],["The Police","London, England",-14666.63,6711645.74],
+      ["The Temptations","Detroit, Michigan",-9245127.00,5211585.79],["Cream","London, England",-13787.78,6712068.05],
+      ["Al Green","Forrest City, Arkansas",-10106303.81,4165289.81],["The Kinks","Muswell Hill, London, England",-15887.90,6726472.17],
+      ["Phil Spector","The Bronx, New York",-8224180.90,4989440.50],["Tina Turner","Nutbush, Tennessee",-9952983.27,4259190.51],
+      ["Metallica","Los Angeles, California",-13165409.83,4038140.94],["Aerosmith","Boston, Massachusetts",-7909892.62,5214735.98],
+      ["Parliament/Funkadelic","Plainfield, New Jersey",-8284622.27,4956386.36],["Grateful Dead","Palo Alto, California",-13597042.59,4502143.02],
+      ["Eric Clapton","Ripley, Surrey, England",-54814.40,6674425.59],["Howlin' Wolf","Chicago, Illinois",-9755040.78,5143346.00],
+      ["The Allman Brothers Band","Jacksonville, Florida",-9091104.52,3546543.33],["Queen","London, England",-14466.89,6711192.05],
+      ["Pink Floyd","London, England",-14056.00,6712413.32],["Elton John","Pinner, London, England",-41951.14,6727433.78],
+      ["The Band","Toronto, Canada",-8837434.52,5411933.73],["Patti Smith","Chicago, Illinois",-9754024.96,5141793.73],
+      ["Janis Joplin","Port Arthur, Texas",-10456882.02,3487899.62],["The Byrds","Los Angeles, California",-13162961.59,4038269.34],
+      ["The Doors","Los Angeles, California",-13165449.78,4036123.56],["Sly and the Family Stone","San Francisco, California",-13625559.78,4548987.79],
+      ["Van Morrison","Belfast, Northern Ireland",-660118.37,7284286.49],["David Bowie","Brixton, London, England",-12743.42,6703596.22],
+      ["The Who","London, England",-13936.16,6710915.27],["The Clash","London, England",-14894.91,6712079.47],
+      ["Roy Orbison","Vernon, Texas",-11052832.44,4048630.15],["Michael Jackson","Gary, Indiana",-9721992.34,5101409.13],
+      ["Winnipeg, Canada","Neil Young",-10813829.08,6427044.56],["The Everly Brothers","Knoxville, Tennessee",-9342486.06,4294778.50],
+      ["Johnny Cash","Kingsland, Arkansas",-10274108.36,4009834.90],["Smokey Robinson and the Miracles","Detroit, Michigan",-9245064.22,5210490.08],
+      ["Nirvana","Aberdeen, Washington",-13783206.12,5937920.88],["Prince","Minneapolis, Minnesota",-10381916.68,5617286.58],
+      ["The Ramones","Queens, New York",-8218628.12,4969877.38],["Bruce Springsteen","Long Branch, New Jersey",-8236696.04,4910115.13],
+      ["Fats Domino","New Orleans, Louisiana",-10027326.55,3497883.78],["Jerry Lee Lewis","Ferriday, Louisiana",-10191684.16,3714676.03],
+      ["U2","Dublin, Ireland",-697247.21,7047277.68],["Led Zeppelin","London, England",-15094.65,6711417.47],
+      ["The Rolling Stones","London, England",-14569.62,6712627.33],["Fleetwood Mac","London, England",-15368.58,6711851.19],
+      ["The Beatles","Liverpool, England",-332921.18,7058394.65],["Def Leppard","Sheffield, England",-163655.67,7053555.23],
+      ["ABBA","Stockholm, Sweden",2011297.72,8252338.55],["Otis Redding","Dawson, Georgia",-9400370.75,3733417.36],
+      ["Bo Diddley","McComb, Mississippi",-10069100.78,3664352.92],["Muddy Waters","Rolling Fork, Mississippi",-10116479.14,3882868.65],
+      ["Sam Cooke","Clarksdale, Mississippi",-10082352.11,4055626.76],["Elvis Presley","Tupelo, Mississippi",-9874485.39,4063251.13],
+      ["The Velvet Underground","New York City",-8237346.63,4972011.75],["Huey Lewis & the News","New York City",-8236616.15,4971372.58],
+      ["Billy Joel","The Bronx, New York",-8224449.12,4989394.85],["Boston","Boston, Massachusetts",-7910605.98,5214758.81],
+      ["Rush","Toronto, Canada",-8834569.68,5412045.01],["Blues Traveler","Princeton, New Jersey",-8310953.72,4917054.67],
+      ["Marvin Gaye","Washington D.C.",-8575295.55,4706403.00],["Stevie Wonder","Saginaw, Michigan",-9344900.06,5375361.30],
+      ["Buddy Holly","Lubbock, Texas",-11337325.19,3973071.30],["Bob Marley","Nine Mile, Jamaica",-8602905.34,2072355.43],
+      ["Chuck Berry","St. Louis, Missouri",-10040292.54,4667836.03],["Bob Dylan","Duluth, Minnesota",-10252975.86,5906829.90],
+      ["Jimi Hendrix","Seattle, Washington",-13617832.69,6041260.73],["Van Halen","Pasadena, California",-13151696.25,4048538.84],
+      ["The Beach Boys","Hawthorne, California",-13173816.04,4016934.24],["Ray Charles","Albany, Georgia",-9368024.26,3707759.31],
+      ["Little Richard","Macon, Georgia",-9309780.03,3873954.53],["Aretha Franklin","Memphis, Tennessee",-10024553.02,4183688.73],
+      ["James Brown","Barnwell, South Carolina",-9056829.11,3927678.93],["Simon & Garfunkel","Queens, New York",-8218331.36,4969883.09]
+    ];
+
+    const topSongs = {
+      "Talking Heads": ["Once in a Lifetime", "Psycho Killer", "Burning Down the House"],
+      "Carl Perkins": ["Blue Suede Shoes", "Honey Don't", "Matchbox"],
+      "Curtis Mayfield": ["Move On Up", "Superfly", "Pusherman"],
+      "R.E.M.": ["Losing My Religion", "Everybody Hurts", "It's the End of the World as We Know It"],
+      "Diana Ross & the Supremes": ["Stop! In the Name of Love", "You Can't Hurry Love", "Baby Love"],
+      "Lynyrd Skynyrd": ["Sweet Home Alabama", "Free Bird", "Simple Man"],
+      "Nine Inch Nails": ["Closer", "Hurt", "Head Like a Hole"],
+      "Booker T. and the MGs": ["Green Onions", "Time Is Tight", "Hip Hug-Her"],
+      "Guns n' Roses": ["Sweet Child O' Mine", "Welcome to the Jungle", "November Rain"],
+      "Tom Petty": ["Free Fallin'", "American Girl", "I Won't Back Down"],
+      "Carlos Santana": ["Black Magic Woman", "Oye Como Va", "Smooth"],
+      "the Yardbirds": ["For Your Love", "Heart Full of Soul", "Over Under Sideways Down"],
+      "Gram Parsons": ["Sin City", "Hickory Wind", "Return of the Grievous Angel"],
+      "Black Sabbath": ["Paranoid", "Iron Man", "War Pigs"],
+      "James Taylor": ["Fire and Rain", "You've Got a Friend", "Carolina in My Mind"],
+      "Creedence Clearwater Revival": ["Fortunate Son", "Bad Moon Rising", "Have You Ever Seen the Rain?"],
+      "The Drifters": ["Under the Boardwalk", "Up on the Roof", "Save the Last Dance for Me"],
+      "Elvis Costello": ["Alison", "Watching the Detectives", "Pump It Up"],
+      "The Four Tops": ["Reach Out I'll Be There", "I Can't Help Myself", "Bernadette"],
+      "The Stooges": ["I Wanna Be Your Dog", "Search and Destroy", "1969"],
+      "The Shirelles": ["Will You Love Me Tomorrow", "Mama Said", "Soldier Boy"],
+      "Eagles": ["Hotel California", "Take It Easy", "Desperado"],
+      "Radiohead": ["Creep", "Karma Police", "Paranoid Android"],
+      "AC/DC": ["Back in Black", "Highway to Hell", "Thunderstruck"],
+      "Frank Zappa": ["Peaches en Regalia", "Bobby Brown Goes Down", "Don't Eat the Yellow Snow"],
+      "The Police": ["Every Breath You Take", "Roxanne", "Message in a Bottle"],
+      "The Temptations": ["My Girl", "Papa Was a Rollin' Stone", "Ain't Too Proud to Beg"],
+      "Cream": ["Sunshine of Your Love", "White Room", "Crossroads"],
+      "Al Green": ["Let's Stay Together", "Tired of Being Alone", "Love and Happiness"],
+      "The Kinks": ["You Really Got Me", "Waterloo Sunset", "Lola"],
+      "Phil Spector": ["Be My Baby (Producer)", "Da Doo Ron Ron (Producer)", "River Deep - Mountain High"],
+      "Tina Turner": ["What's Love Got to Do with It", "Proud Mary", "The Best"],
+      "Metallica": ["Enter Sandman", "Master of Puppets", "Nothing Else Matters"],
+      "Aerosmith": ["Dream On", "Walk This Way", "Sweet Emotion"],
+      "Parliament/Funkadelic": ["Flash Light", "Give Up the Funk", "Maggot Brain"],
+      "Grateful Dead": ["Truckin'", "Casey Jones", "Friend of the Devil"],
+      "Eric Clapton": ["Layla", "Tears in Heaven", "Wonderful Tonight"],
+      "Howlin' Wolf": ["Smokestack Lightnin'", "Spoonful", "Back Door Man"],
+      "The Allman Brothers Band": ["Ramblin' Man", "Whippin' Post", "Jessica"],
+      "Queen": ["Bohemian Rhapsody", "We Will Rock You", "Don't Stop Me Now"],
+      "Pink Floyd": ["Comfortably Numb", "Wish You Were Here", "Money"],
+      "Elton John": ["Rocket Man", "Tiny Dancer", "Bennie and the Jets"],
+      "The Band": ["The Weight", "The Night They Drove Old Dixie Down", "Up on Cripple Creek"],
+      "Patti Smith": ["Because the Night", "Gloria", "Dancing Barefoot"],
+      "Janis Joplin": ["Piece of My Heart", "Me and Bobby McGee", "Mercedes Benz"],
+      "The Byrds": ["Mr. Tambourine Man", "Turn! Turn! Turn!", "Eight Miles High"],
+      "The Doors": ["Light My Fire", "Riders on the Storm", "Break On Through"],
+      "Sly and the Family Stone": ["Everyday People", "Dance to the Music", "Family Affair"],
+      "Van Morrison": ["Brown Eyed Girl", "Moondance", "Into the Mystic"],
+      "David Bowie": ["Space Oddity", "Heroes", "Starman"],
+      "The Who": ["Baba O'Riley", "My Generation", "Won't Get Fooled Again"],
+      "The Clash": ["London Calling", "Should I Stay or Should I Go", "Rock the Casbah"],
+      "Roy Orbison": ["Oh, Pretty Woman", "Crying", "Only the Lonely"],
+      "Michael Jackson": ["Billie Jean", "Thriller", "Beat It"],
+      "Winnipeg, Canada": ["Heart of Gold (Neil Young)", "Old Man (Neil Young)", "Harvest Moon (Neil Young)"],
+      "The Everly Brothers": ["Wake Up Little Susie", "Bye Bye Love", "All I Have to Do Is Dream"],
+      "Johnny Cash": ["Ring of Fire", "I Walk the Line", "Folsom Prison Blues"],
+      "Smokey Robinson and the Miracles": ["The Tracks of My Tears", "Tears of a Clown", "Shop Around"],
+      "Nirvana": ["Smells Like Teen Spirit", "Come As You Are", "Lithium"],
+      "Prince": ["Purple Rain", "When Doves Cry", "Kiss"],
+      "The Ramones": ["Blitzkrieg Bop", "I Wanna Be Sedated", "Sheena Is a Punk Rocker"],
+      "Bruce Springsteen": ["Born to Run", "Dancing in the Dark", "Born in the U.S.A."],
+      "Fats Domino": ["Blueberry Hill", "Ain't That a Shame", "Walking to New Orleans"],
+      "Jerry Lee Lewis": ["Great Balls of Fire", "Whole Lotta Shakin' Goin' On", "High School Confidential"],
+      "U2": ["With or Without You", "One", "Sunday Bloody Sunday"],
+      "Led Zeppelin": ["Stairway to Heaven", "Whole Lotta Love", "Kashmir"],
+      "The Rolling Stones": ["Paint It Black", "(I Can't Get No) Satisfaction", "Gimme Shelter"],
+      "Fleetwood Mac": ["Dreams", "Go Your Own Way", "The Chain"],
+      "The Beatles": ["Hey Jude", "Let It Be", "Here Comes the Sun"],
+      "Def Leppard": ["Pour Some Sugar on Me", "Photograph", "Love Bites"],
+      "ABBA": ["Dancing Queen", "Mamma Mia", "Take a Chance on Me"],
+      "Otis Redding": ["(Sittin' On) The Dock of the Bay", "Try a Little Tenderness", "Respect"],
+      "Bo Diddley": ["Bo Diddley", "Who Do You Love?", "I'm a Man"],
+      "Muddy Waters": ["Hoochie Coochie Man", "Mannish Boy", "Rollin' Stone"],
+      "Sam Cooke": ["A Change Is Gonna Come", "Wonderful World", "Cupid"],
+      "Elvis Presley": ["Hound Dog", "Suspicious Minds", "Can't Help Falling in Love"],
+      "The Velvet Underground": ["Sunday Morning", "Sweet Jane", "Heroin"],
+      "Huey Lewis & the News": ["The Power of Love", "Hip to Be Square", "I Want a New Drug"],
+      "Billy Joel": ["Piano Man", "Uptown Girl", "Vienna"],
+      "Boston": ["More Than a Feeling", "Peace of Mind", "Foreplay/Long Time"],
+      "Rush": ["Tom Sawyer", "Limelight", "The Spirit of Radio"],
+      "Blues Traveler": ["Run-Around", "Hook", "But Anyway"],
+      "Marvin Gaye": ["What's Going On", "Let's Get It On", "I Heard It Through the Grapevine"],
+      "Stevie Wonder": ["Superstition", "Signed, Sealed, Delivered", "Isn't She Lovely"],
+      "Buddy Holly": ["That'll Be the Day", "Peggy Sue", "Everyday"],
+      "Bob Marley": ["Three Little Birds", "No Woman, No Cry", "One Love"],
+      "Chuck Berry": ["Johnny B. Goode", "Maybellene", "Roll Over Beethoven"],
+      "Bob Dylan": ["Like a Rolling Stone", "Blowin' in the Wind", "Tangled Up in Blue"],
+      "Jimi Hendrix": ["Purple Haze", "All Along the Watchtower", "Voodoo Child (Slight Return)"],
+      "Van Halen": ["Jump", "Runnin' with the Devil", "Panama"],
+      "The Beach Boys": ["Good Vibrations", "Wouldn't It Be Nice", "God Only Knows"],
+      "Ray Charles": ["Georgia on My Mind", "Hit the Road Jack", "What'd I Say"],
+      "Little Richard": ["Tutti Frutti", "Long Tall Sally", "Good Golly, Miss Molly"],
+      "Aretha Franklin": ["Respect", "Natural Woman", "I Say a Little Prayer"],
+      "James Brown": ["I Got You (I Feel Good)", "Papa's Got a Brand New Bag", "Get Up (I Feel Like Being a) Sex Machine"],
+      "Simon & Garfunkel": ["The Sound of Silence", "Bridge Over Troubled Water", "Mrs. Robinson"]
+    };
+
+    function unproject3857(x, y) {
+      return L.Projection.SphericalMercator.unproject(L.point(x, y));
+    }
+
+    // Native geographic 150-mile diameter (75-mile = 120,700.8m radius) heat zones
+    // Eliminates Leaflet.heat close-zoom quarter-circle rendering artifacts
+    const heatLayerGroup = L.layerGroup().addTo(map);
+    const radius75MilesInMeters = 75 * 1609.344;
+
+    rawData.forEach(d => {
+      const latlng = unproject3857(d[2], d[3]);
+      // Soft outer halo + darker inner core for authentic stacked heat density
+      L.circle(latlng, {
+        radius: radius75MilesInMeters,
+        stroke: false,
+        fillColor: '#991b1b',
+        fillOpacity: 0.14,
+        interactive: false
+      }).addTo(heatLayerGroup);
+
+      L.circle(latlng, {
+        radius: radius75MilesInMeters * 0.55,
+        stroke: false,
+        fillColor: '#7f1d1d',
+        fillOpacity: 0.18,
+        interactive: false
+      }).addTo(heatLayerGroup);
+    });
+
+    const citiesLayerGroup = L.layerGroup().addTo(map);
+
+    function renderMarkers(filterText = '') {
+      citiesLayerGroup.clearLayers();
+      const query = filterText.trim().toLowerCase();
+      let visibleCount = 0;
+
+      rawData.forEach(d => {
+        const [name, city, x, y] = d;
+        if (query && !name.toLowerCase().includes(query) && !city.toLowerCase().includes(query)) return;
+
+        visibleCount++;
+        const marker = L.circleMarker(unproject3857(x, y), {
+          radius: 6,
+          fillColor: '#dc2626',
+          color: '#ffffff',
+          weight: 1.5,
+          opacity: 1,
+          fillOpacity: 0.9
+        });
+
+        const songs = topSongs[name] || ["Classic Hits"];
+        const songListHtml = songs.map(s => `<li>${s}</li>`).join('');
+
+        marker.bindPopup(`
+          <div class="popup-title">${name}</div>
+          <div class="popup-meta"><strong>Origin:</strong> ${city}</div>
+          <span class="popup-badge">CCE114_BandCities</span>
+          <div class="songs-box">
+            <strong>Top Songs:</strong>
+            <ul>${songListHtml}</ul>
+          </div>
+        `);
+
+        marker.addTo(citiesLayerGroup);
+      });
+
+      document.getElementById('featureCount').textContent = `Showing ${visibleCount} of ${rawData.length} artists`;
+    }
+
+    renderMarkers();
+    document.getElementById('searchInput').addEventListener('input', e => renderMarkers(e.target.value));
+
+    L.control.layers(
+      { 'Street Map': streetLayer, 'Dark Basemap': darkBasemap },
+      { '150-Mile Heatmap (Red)': heatLayerGroup, 'Artist Cities (Red)': citiesLayerGroup },
+      { collapsed: false }
+    ).addTo(map);
+
+    const bounds = L.latLngBounds(rawData.map(d => unproject3857(d[2], d[3])));
+    if (bounds.isValid()) map.fitBounds(bounds, { padding: [30, 30] });
+  </script>
+</body>
+</html>
